@@ -3,6 +3,12 @@
 This experimental, browser-local application embeds CircuitJS as an interactive
 analog simulator. It starts with a working 10 V equal-resistor divider; the
 output is 5 V. Each window owns a separate simulator iframe. The desktop's
+example selector also offers an RC low-pass filter and a half-wave rectifier.
+Loading an example starts a new unsaved circuit; it does not replace the file
+that was open. The wider CircuitJS example library remains available inside
+the simulator.
+
+The desktop's
 **Open My files** and **Save to My files** controls read and write `.circuit`
 or `.txt` files using the signed-in account's browser-first storage and server
 sync. Upload from your computer in Files, then open the `.circuit` file in Files or from the simulator. Unsaved changes prompt before closing or replacing the circuit; saving checks for conflicts and asks before replacing another file. CircuitJS's
@@ -36,7 +42,12 @@ As action with a same-origin message to the host save function. It removes the
 upstream Dropbox loader, remote manifest and stylesheet links, and disables
 CircuitJS's standalone service-worker registration. The initial example is
 passed through the upstream `cct` parameter to avoid its asynchronous default
-loader replacing the host's circuit. These changes are included in the source
+loader replacing the host's circuit. A small JS API extension exports the
+design without live simulation state for change detection; saves still include
+the full circuit and state. After interacting with the simulator, change checks
+also conservatively compare the full export to protect scope-only edits, so a
+running circuit can sometimes prompt even after a non-editing interaction.
+These changes are included in the source
 archive prepared alongside the application.
 
 ## Source and licenses

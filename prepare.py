@@ -37,6 +37,12 @@ def main():
         if text.count(ORIGINAL) != 1:
             raise RuntimeError('CircuitJS save integration patch did not match')
         command.write_text(text.replace(ORIGINAL, REPLACEMENT))
+        interface = root / 'ts/JSInterface.ts'
+        text = interface.read_text()
+        marker = '            exportCircuit:  () => that.dumpCircuit(),'
+        if text.count(marker) != 1:
+            raise RuntimeError('CircuitJS design-only export patch did not match')
+        interface.write_text(text.replace(marker, marker + '\n            exportCircuitDesign: () => that.app.dumpCircuit(false),'))
         main = root / 'ts/main.ts'
         text = main.read_text()
         marker = "import.meta.env.PROD && 'serviceWorker' in navigator"
@@ -64,6 +70,7 @@ def main():
             add('upstream-circuitjs-source.tar.gz',raw)
             add('integration/circuitjs.html',html.read_bytes())
             add('integration/CommandManager.ts',command.read_bytes())
+            add('integration/JSInterface.ts',interface.read_bytes())
             add('integration/main.ts',main.read_bytes())
             for file in sorted((root / 'ts/node_modules/lz-string').rglob('*')):
                 if file.is_file() and not file.is_symlink():
