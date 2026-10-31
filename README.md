@@ -5,12 +5,12 @@ analog simulator. It starts with a working 10 V equal-resistor divider; the
 output is 5 V. Each window owns a separate simulator iframe. The desktop's
 **Open My files** and **Save to My files** controls read and write `.circuit`
 or `.txt` files using the signed-in account's browser-first storage and server
-sync. Upload imports a user's local circuit into the current window. CircuitJS's
+sync. Upload from your computer in Files, then open the `.circuit` file in Files or from the simulator. Unsaved changes prompt before closing or replacing the circuit; saving checks for conflicts and asks before replacing another file. CircuitJS's
 own Save As / Ctrl+S command routes to the same My files save action. Closing a
 window stops its simulation and removes its iframe. A source-and-license link
 is included in the application.
 
-The simulator can edit graphical circuits; it is not ngspice and does not claim
+Invalid file loads preserve the current simulation when rejected. Saved `.circuit` files open directly from Files. The simulator can edit graphical circuits; it is not ngspice and does not claim
 full SPICE or PCB support. It runs on the browser main thread inside its iframe;
 complex circuits can consume CPU. Desktop and phone-sized Chrome viewport
 tests passed, but this is not a physical-phone test. Saving is explicit.
@@ -70,5 +70,4 @@ files to the account server, signs in from a fresh phone-sized browser context,
 reopens the saved circuit, checks the output, and verifies iframe disposal.
 For the isolated test only, build this app under the `arduino-simulator` alias,
 launch an isolated preview on port 18182, and provide a Chromium debugging
-endpoint on port 19255. The test creates disposable account state and only
-accepts a loopback preview URL. It does not touch the live site.
+endpoint on port 19255. The test creates disposable account state and defaults to loopback. With the explicit `CIRCUITJS_TEST_LIVE=1` setting and a disposable account name it may also be run against the live test site; remove that account after the test.
