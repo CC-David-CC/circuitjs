@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Build pinned CircuitJS source into ignored app-local assets for the app builder."""
+import argparse, hashlib, json, pathlib, shutil, subprocess, tarfile, tempfile, urllib.request, zipfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+REV = '8ac55f22a03606579b822b3dccd4dc10de1ddc5b'
+SHA = '9090e3553566e11be1fce0f53139987d76a43cd0526ac005ff06ff80295e6a72'
+URL = f'https://codeload.github.com/pfalstad/circuitjs1/tar.gz/{REV}'
+ORIGINAL = '''        if (item == "exportaslocalfile") {
+            this.doExportAsLocalFile();
+            this.app.unsavedChanges = false;
+        }'''
+REPLACEMENT = '''        if (item == "exportaslocalfile") {
+            window.parent.postMessage({codiCircuitSave: true}, window.location.origin);
+        }'''
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--update-manifest', action='store_true', help='Review and regenerate explicit asset list')
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix='codi-circuitjs-') as temp:
+        temp = pathlib.Path(temp)
+        with urllib.request.urlopen(URL, timeout=60) as response:
+            raw = response.read(50 * 1024 * 1024 + 1)
+        if len(raw) > 50 * 1024 * 1024 or hashlib.sha256(raw).hexdigest() != SHA:
+            raise RuntimeError('Pinned CircuitJS source hash mismatch')
+        archive = temp / 'source.tar.gz'
+        archive.write_bytes(raw)
+        with tarfile.open(archive) as f:
+            f.extractall(temp, filter='data')
+        root = temp / ('circuitjs1-' + REV)
+        html = root / 'ts/circuitjs.html'
+        lines = [line for line in html.read_text().splitlines() if 'dropbox.com' not in line and 'manifest' not in line and 'href="/style.css"' not in line]
+        html.write_text('\n'.join(lines) + '\n')
+        command = root / 'ts/CommandManager.ts'
+        text = command.read_text()
+        if text.count(ORIGINAL) != 1:
+            raise RuntimeError('CircuitJS save integration patch did not match')
+        command.write_text(text.replace(ORIGINAL, REPLACEMENT))
+        main = root / 'ts/main.ts'
+        text = main.read_text()
+        marker = "import.meta.env.PROD && 'serviceWorker' in navigator"
+        if text.count(marker) != 2:
+            raise RuntimeError('CircuitJS service-worker integration patch did not match')
+        main.write_text(text.replace(marker, "false && " + marker))
+        subprocess.run(['npm','ci','--ignore-scripts','--no-audit','--no-fund'], cwd=root / 'ts', check=True)
+        subprocess.run(['npm','run','build'], cwd=root / 'ts', check=True)
+        dest = HERE / 'node_modules/circuitjs-build'
+        shutil.rmtree(dest, ignore_errors=True)
+        dest.mkdir(parents=True)
+        shutil.copy2(root / 'ts/dist/circuitjs.html',dest)
+        shutil.copytree(root / 'ts/dist/circuitjs',dest / 'circuitjs')
+        shutil.copy2(root / 'COPYING.txt',dest / 'COPYING.txt')
+        shutil.copy2(root / 'ts/node_modules/lz-string/LICENSE',dest / 'LZ-STRING-LICENSE.txt')
+        shutil.copy2(HERE / 'notices/SIL-OFL-1.1.txt',dest / 'SIL-OFL-1.1.txt')
+        # Keep the exact original source, our applied changes and runtime dependency
+        # source next to the binary so the release can supply corresponding source.
+        with zipfile.ZipFile(dest / 'corresponding-source.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
+            def add(name, data):
+                info = zipfile.ZipInfo(name, date_time=(1980,1,1,0,0,0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.external_attr = 0o100644 << 16
+                z.writestr(info, data)
+            add('upstream-circuitjs-source.tar.gz',raw)
+            add('integration/circuitjs.html',html.read_bytes())
+            add('integration/CommandManager.ts',command.read_bytes())
+            add('integration/main.ts',main.read_bytes())
+            for file in sorted((root / 'ts/node_modules/lz-string').rglob('*')):
+                if file.is_file() and not file.is_symlink():
+                    add('runtime-dependencies/lz-string/' + file.relative_to(root / 'ts/node_modules/lz-string').as_posix(),file.read_bytes())
+            for name in ['prepare.py','index.mjs','style.css','examples.mjs','README.md','app.json','notices/SIL-OFL-1.1.txt']:
+                path = HERE / name
+                if path.exists(): add('desktop-integration/' + name,path.read_bytes())
+        assets = sorted('node_modules/circuitjs-build/' + p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file())
+        manifest = {'assets': assets}
+        manifest_path = HERE / 'app.json'
+        if args.update_manifest:
+            manifest_path.write_text(json.dumps(manifest,indent=2) + '\n')
+        elif not manifest_path.exists() or json.loads(manifest_path.read_text()) != manifest:
+            raise RuntimeError('Generated assets differ from app.json; inspect and use --update-manifest')
+        print(f'Prepared {len(assets)} pinned CircuitJS assets in {dest}')
+
+if __name__ == '__main__':
+    main()

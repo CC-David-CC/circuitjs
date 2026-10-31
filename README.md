@@ -1,0 +1,74 @@
+# CircuitJS
+
+This experimental, browser-local application embeds CircuitJS as an interactive
+analog simulator. It starts with a working 10 V equal-resistor divider; the
+output is 5 V. Each window owns a separate simulator iframe. The desktop's
+**Open My files** and **Save to My files** controls read and write `.circuit`
+or `.txt` files using the signed-in account's browser-first storage and server
+sync. Upload imports a user's local circuit into the current window. CircuitJS's
+own Save As / Ctrl+S command routes to the same My files save action. Closing a
+window stops its simulation and removes its iframe. A source-and-license link
+is included in the application.
+
+The simulator can edit graphical circuits; it is not ngspice and does not claim
+full SPICE or PCB support. It runs on the browser main thread inside its iframe;
+complex circuits can consume CPU. Desktop and phone-sized Chrome viewport
+tests passed, but this is not a physical-phone test. Saving is explicit.
+
+## Rebuild
+
+From the SIMPLIFIED root, with Node 24 and Python 3.12 available:
+
+```
+python3 apps/system/circuitjs/prepare.py
+```
+
+The preparer downloads the pinned source archive, verifies SHA-256, installs
+its lockfile-pinned build dependencies with `npm ci --ignore-scripts`, and
+builds into ignored `apps/system/circuitjs/node_modules/circuitjs-build/`.
+It verifies the output file list against the checked-in `app.json`; use
+`--update-manifest` only after reviewing an intentional upstream or build
+change. Then use the normal app builder with the `circuitjs` entry. Generated
+bundles and `node_modules` do not belong in the source backup.
+
+The desktop integration replaces the upstream standalone local-download Save
+As action with a same-origin message to the host save function. It removes the
+upstream Dropbox loader, remote manifest and stylesheet links, and disables
+CircuitJS's standalone service-worker registration. The initial example is
+passed through the upstream `cct` parameter to avoid its asynchronous default
+loader replacing the host's circuit. These changes are included in the source
+archive prepared alongside the application.
+
+## Source and licenses
+
+Upstream CircuitJS1 source: commit
+[`8ac55f22a03606579b822b3dccd4dc10de1ddc5b`](https://github.com/pfalstad/circuitjs1/tree/8ac55f22a03606579b822b3dccd4dc10de1ddc5b),
+archive SHA-256 `9090e3553566e11be1fce0f53139987d76a43cd0526ac005ff06ff80295e6a72`.
+CircuitJS1 is GPL-2.0-or-later; its complete upstream source and COPYING notice,
+the host integration, patched source files, and `lz-string` runtime dependency
+source are included in `corresponding-source.zip`. The app assets also include
+CircuitJS's GPL notice, the MIT license for `lz-string`, the font attribution
+file supplied by CircuitJS, and the SIL Open Font License 1.1 text. The app
+builder includes these as explicit static files, not generated dependencies in
+the source repository. Verify that a deployment serves the source archive and
+notices alongside the program before distributing it.
+The upstream TypeScript package metadata says ISC, while its root README and
+source-file notices say GPL-2.0-or-later; this integration follows the latter
+and preserves the original notices for review.
+
+Two independent preparations with the same Node 24 environment produced
+identical hashes for the built application JavaScript and source archive. This
+is a same-environment check, not a claim of byte-for-byte reproducibility on
+every operating system or toolchain.
+
+## Tests
+
+`tests/circuitjs-account-browser.test.mjs` tests a real local account service
+and desktop under its normal CSP. It checks the 5 V output, modifies the
+circuit to produce approximately 6.67 V, saves using Ctrl+S, synchronizes My
+files to the account server, signs in from a fresh phone-sized browser context,
+reopens the saved circuit, checks the output, and verifies iframe disposal.
+For the isolated test only, build this app under the `arduino-simulator` alias,
+launch an isolated preview on port 18182, and provide a Chromium debugging
+endpoint on port 19255. The test creates disposable account state and only
+accepts a loopback preview URL. It does not touch the live site.
