@@ -82,3 +82,5 @@ reopens the saved circuit, checks the output, and verifies iframe disposal.
 For the isolated test only, build this app under the `arduino-simulator` alias,
 launch an isolated preview on port 18182, and provide a Chromium debugging
 endpoint on port 19255. The test creates disposable account state and defaults to loopback. With the explicit `CIRCUITJS_TEST_LIVE=1` setting and a disposable account name it may also be run against the live test site; remove that account after the test.
+
+A separate notice stays visible when My files detects that the saved circuit changed, has a conflict, or is unavailable. The current simulation remains open: save a copy or reopen the file after resolving any conflict in Files. Detection depends on My files synchronizing; it is not an instant server notification. A save uses the destination selected when it started and retains later circuit changes as unsaved.
