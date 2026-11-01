@@ -114,3 +114,5 @@ previous account file. A saved empty circuit can be reopened. This protection co
 upstream import and recovery actions still need review.
 
 Local desktop mouse, emulated-phone tap and 4K workflows cover open, save, Save As, example selection, PNG/SVG exports, sync, cancellation and changed-target protection. An initial PNG test exposed a CSP-blocked data URL fetch; the export now decodes locally in chunks. Physical phone touch, complex circuits and all upstream formats remain unverified. Release status is recorded in `SIMPLIFIED_HANDOFF.md`.
+
+If the circuit used to restore a window is missing or invalid, the failed file association is cleared and the voltage divider remains available. The original file is unchanged. Local desktop/phone tests cover saving the example, server sync and refresh; physical touch and hardware remain unverified.
