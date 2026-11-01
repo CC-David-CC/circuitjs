@@ -107,4 +107,10 @@ changes are not a recovery snapshot.
 
 File actions and the three examples are in CircuitJS's own File menu. Save prompts for a path when the circuit has not been saved before; fallback controls remain if the menu cannot be identified. File → Export As Image and Export As SVG save PNG and SVG snapshots to My files with destination and replacement checks. Inspect results before sharing or fabrication. The Dropbox import menu, command-palette entry and startup-import path are removed. Other upstream file, network and dialog features still need review.
 
+New Blank Circuit and the built-in Circuits library go through the same
+unsaved-change confirmation as the desktop examples. They start new unsaved
+circuits, so Save asks for a destination instead of silently replacing the
+previous account file. A saved empty circuit can be reopened. This protection covers those menu actions; other
+upstream import and recovery actions still need review.
+
 Local desktop mouse, emulated-phone tap and 4K workflows cover open, save, Save As, example selection, PNG/SVG exports, sync, cancellation and changed-target protection. An initial PNG test exposed a CSP-blocked data URL fetch; the export now decodes locally in chunks. Physical phone touch, complex circuits and all upstream formats remain unverified. Release status is recorded in `SIMPLIFIED_HANDOFF.md`.

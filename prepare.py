@@ -37,6 +37,23 @@ def main():
         if text.count(ORIGINAL) != 1:
             raise RuntimeError('CircuitJS save integration patch did not match')
         text = text.replace(ORIGINAL, REPLACEMENT)
+        upstream_examples = '''        if (menu == "circuits" && item.indexOf("setup ") == 0) {
+            this.app.undoManager?.pushUndo();
+            const sp = item.indexOf(' ', 6);
+            this.app.menus.readSetupFile(item.substring(6, sp), item.substring(sp + 1));
+        }
+        if (item == "newblankcircuit") {
+            this.app.undoManager?.pushUndo();
+            this.app.menus.readSetupFile("blank.txt", "Blank Circuit");
+        }'''
+        if text.count(upstream_examples) != 1:
+            raise RuntimeError('CircuitJS library example integration patch did not match')
+        text = text.replace(upstream_examples, '''        if (menu == "circuits" && item.indexOf("setup ") == 0) {
+            const sp = item.indexOf(' ', 6);
+            window.parent.postMessage({codiCircuitLibrary: item.substring(6, sp)}, window.location.origin);
+        }
+        if (item == "newblankcircuit")
+            window.parent.postMessage({codiCircuitLibrary: "blank.txt"}, window.location.origin);''')
         original_open = '''        if (item == "importfromlocalfile") {
             this.app.undoManager?.pushUndo();
             if (CirSim.isElectron())
