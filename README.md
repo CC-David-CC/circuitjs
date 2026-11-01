@@ -155,3 +155,15 @@ showed 10 kΩ, declined close, saved the newer circuit, synchronized both and
 reopened the 20 kΩ circuit in a fresh session. The change was made through the
 simulator API; physical touch and changes before upstream hands off the image
 remain unverified.
+
+### Saving output-probe readings
+
+With a simulation running, **File → Save probe readings to My files…** captures
+one simulated instant as CSV. Each row contains the probe voltage relative to
+simulated ground and simulation time in seconds. Output probes are numbered in
+simulator element order, which is not necessarily their visual order; use one
+probe when its identity would otherwise be unclear. The snapshot is not a
+waveform, a measurement of a physical circuit, or proof that the simulated
+circuit has settled. At most 256 output probes are included; a stopped simulation,
+missing probes, nonfinite readings or unadvanced clock cannot be saved. The
+normal My files synchronization and version-conflict protections apply.
