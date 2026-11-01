@@ -19,6 +19,13 @@ full SPICE or PCB support. It runs on the browser main thread inside its iframe;
 complex circuits can consume CPU. Desktop and phone-sized Chrome viewport
 tests passed, but this is not a physical-phone test. Saving is explicit.
 
+For XML circuits, the app checks for missing positions and verifies that all
+top-level component entries were loaded. If a component is unrecognized, the
+open fails and the previous circuit is restored instead of silently simulating
+an incomplete design. This count check does not validate every component value,
+model or metadata field; it does not cover the legacy text format. Inspect
+imported circuits and their simulated results before using them.
+
 ## Rebuild
 
 From the SIMPLIFIED root, with Node 24 and Python 3.12 available:

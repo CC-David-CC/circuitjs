@@ -19,8 +19,16 @@ export function mount(host) {
     if(typeof text!=='string'||!text.trim()||text.length>1024*1024)throw Error('Circuit files must be nonempty and at most 1 MiB.');
     const trimmed=text.trim();
     if(!trimmed.startsWith('$')&&!/^<\?xml\b|^<(?:cir|circuit)\b/i.test(trimmed))throw Error('Not a recognized CircuitJS circuit.');
-    if(trimmed.startsWith('<')){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror')||!['cir','circuit'].includes(doc.documentElement.localName.toLowerCase()))throw Error('Invalid circuit XML.');}
-    const previous=sim.exportCircuit();try{sim.importCircuit(text,false);const result=sim.exportCircuit();if(!result||!sim.getElements().length)throw Error('No circuit components were loaded.');baselineFull=result;baselineDesign=sim.exportCircuitDesign();baselineInteraction=interaction;}catch(e){try{sim.importCircuit(previous,false)}catch{}throw e;}
+    let expectedComponents=null;
+    if(trimmed.startsWith('<')){
+      const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror')||!['cir','circuit'].includes(doc.documentElement.localName.toLowerCase()))throw Error('Invalid circuit XML.');
+      // CircuitJS silently skips unknown component tags and components with no
+      // position. Count only top-level components; these other tags are the
+      // deserializer's scope, model, hint and test metadata rather than parts.
+      const metadata=new Set(['o','dm','rlm','tm','mm','clm','ccm','h','adj','test','switchevent','scopedata']);expectedComponents=0;
+      for(const element of doc.documentElement.children){if(metadata.has(element.tagName))continue;if(!element.hasAttribute('x'))throw Error('Circuit contains an unrecognized or incomplete component.');expectedComponents++;}
+    }
+    const previous=sim.exportCircuit();try{sim.importCircuit(text,false);const result=sim.exportCircuit(),count=sim.getElements().length;if(!result||!count)throw Error('No circuit components were loaded.');if(expectedComponents!==null&&count!==expectedComponents)throw Error('Some circuit components were not recognized.');baselineFull=result;baselineDesign=sim.exportCircuitDesign();baselineInteraction=interaction;}catch(e){try{sim.importCircuit(previous,false)}catch{}throw e;}
   }
   function watch(c,p){unwatch();const serial=++watchSerial;fileWarning.hidden=true;fileWarning.textContent='';const check=async()=>{const version=state.version,checkId=++checkSerial;if(!valid()||!version||state.path!==p)return;let message='';try{const f=await c.files.stat(p);if(f.status==='conflict')message='Circuit conflict: resolve it in Files; the current simulation remains open.';else if(f.version!==version)message='The saved circuit changed. Save a copy or reopen it.';}catch{message='The saved circuit is unavailable. The current simulation remains open.';}if(valid()&&c.valid()&&serial===watchSerial&&checkId===checkSerial&&state.path===p&&state.version===version){fileWarning.textContent=message;fileWarning.hidden=!message;}};unwatch=c.files.subscribe(check);queueMicrotask(check);}
 
