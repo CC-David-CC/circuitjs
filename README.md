@@ -133,3 +133,8 @@ the retry target. Local registered-account desktop and emulated-phone tests
 cover a temporary read failure, preserving fallback edits when retry is
 cancelled, retry confirmation, and reopening the original after server sync.
 The read failure was injected; physical touch and hardware are not verified.
+
+Open **Try the voltage divider** below the simulator for a short guide to the
+10 V, equal-10 kΩ example, its expected 5 V output magnitude, the divider equation and
+how to save. The guide describes that example, not measurements of arbitrary
+opened circuits. Check physical behavior independently.

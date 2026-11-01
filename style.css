@@ -2,3 +2,5 @@
 .circuitjs-example-hint{margin:0}.circuitjs-toolbar button,.circuitjs-toolbar select,.circuitjs-toolbar input{min-height:40px}@media(max-width:600px){.circuitjs-toolbar button,.circuitjs-toolbar select,.circuitjs-toolbar input{min-height:44px}}
 
 .circuitjs-file-warning{margin:0;padding:6px 8px;border-left:4px solid #a65300;background:#fff1d6;color:#4d2900}
+
+.circuitjs-lesson{flex:none}.circuitjs-lesson summary{cursor:pointer}.circuitjs-lesson p{margin:4px 0;line-height:1.4}
