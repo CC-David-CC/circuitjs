@@ -145,3 +145,13 @@ Open **Try the voltage divider** below the simulator for a short guide to the
 10 V, equal-10 kΩ example, its expected 5 V output magnitude, the divider equation and
 how to save. The guide describes that example, not measurements of arbitrary
 opened circuits. Check physical behavior independently.
+
+Image exports capture a snapshot. If the circuit design changes after the
+host receives that snapshot and before the file write completes, the status
+identifies it as an earlier image and says newer circuit changes are excluded.
+Local registered-account desktop and phone-sized tests changed a resistor from
+10 kΩ to 20 kΩ while the SVG Save dialog was open, confirmed the SVG still
+showed 10 kΩ, declined close, saved the newer circuit, synchronized both and
+reopened the 20 kΩ circuit in a fresh session. The change was made through the
+simulator API; physical touch and changes before upstream hands off the image
+remain unverified.

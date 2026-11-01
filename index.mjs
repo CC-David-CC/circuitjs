@@ -46,6 +46,7 @@ export function mount(host) {
     if(!['png','svg'].includes(format)||typeof data!=='string'||data.length>Math.ceil(limit*4/3)+128||(format==='png'&&!data.startsWith('data:image/png;base64,'))){tell('Could not export the circuit image.');return;}
     busy=true;saving=true;
     try{
+      const capturedDesign=designSnapshot();
       const suggested=(state.path||path.value).replace(/\.(?:circuit|txt)$/i,'')+'.'+format;
       const chosen=await host.ui.prompt('Save image to My files:',{title:'Export circuit image',value:suggested,confirmLabel:'Save',signal:host.signal});
       if(chosen===null||!valid())return;
@@ -61,7 +62,8 @@ export function mount(host) {
       }else blob=new Blob([data],{type:'image/svg+xml'});
       if(!blob.size||blob.size>limit)throw Error('Image export exceeds 128 MiB or is empty.');
       if(!valid()||!c.valid())return;const result=await c.files.write(p,blob,expected);if(!valid()||!c.valid())return;
-      tell(result.status==='conflict'?'Image saved locally with conflicting copies. Resolve them in Files.':'Circuit image snapshot saved on this device; syncing with the server: '+p+'.');
+      let designChanged=null;try{designChanged=designSnapshot()!==capturedDesign;}catch{}
+      tell(result.status==='conflict'?'Image saved locally with conflicting copies. Resolve them in Files.':designChanged===null?'Circuit image saved to '+p+'; could not verify whether the circuit changed during export.':designChanged?'Earlier circuit image saved to '+p+'; the circuit has newer changes that are not in the image.':'Circuit image snapshot saved on this device; syncing with the server: '+p+'.');
     }catch(e){tell('Could not export circuit image: '+e.message);}finally{saving=false;busy=false;}
   }
   async function folder(){try{const dir=await host.storage.pickFolder({signal:host.signal});if(dir===null||!valid())return;const c=await mirrorFileContext();if(!valid()||!c.valid())return;path.value=c.path((dir==='/'?'':dir)+'/'+c.name(path.value.split('/').pop()));}catch(e){tell('Could not choose folder: '+e.message);}}
