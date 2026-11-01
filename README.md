@@ -19,6 +19,13 @@ full SPICE or PCB support. It runs on the browser main thread inside its iframe;
 complex circuits can consume CPU. Desktop and phone-sized Chrome viewport
 tests passed, but this is not a physical-phone test. Saving is explicit.
 
+If opening a circuit and restoring the previous circuit both fail, the app
+reports that the displayed circuit is uncertain and blocks saves and image
+exports until a saved circuit or example loads successfully. Closing still asks
+before discarding. Tests injected both failures in desktop and emulated-phone
+sessions and checked that the original synced file remains unchanged; this
+does not establish recovery from every upstream simulator failure.
+
 For XML circuits, the app checks for missing positions and verifies that all
 top-level component entries were loaded. If a component is unrecognized, the
 open fails and the previous circuit is restored instead of silently simulating
