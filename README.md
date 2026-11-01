@@ -124,3 +124,12 @@ recovery. Local desktop and emulated-phone account tests cover fallback, the
 actual 5 V divider, saving and reopening; a separate injected-failure test
 checks retention. Physical touch and arbitrary circuit correctness are not
 established.
+
+When a restored circuit cannot be read because storage is temporarily
+unavailable or conflicted, **Retry opening saved circuit** reopens it without
+refreshing the desktop. Retry asks before discarding changes to the fallback
+circuit. Opening or saving another circuit, or choosing a new example, clears
+the retry target. Local registered-account desktop and emulated-phone tests
+cover a temporary read failure, preserving fallback edits when retry is
+cancelled, retry confirmation, and reopening the original after server sync.
+The read failure was injected; physical touch and hardware are not verified.
