@@ -36,7 +36,46 @@ def main():
         text = command.read_text()
         if text.count(ORIGINAL) != 1:
             raise RuntimeError('CircuitJS save integration patch did not match')
-        command.write_text(text.replace(ORIGINAL, REPLACEMENT))
+        text = text.replace(ORIGINAL, REPLACEMENT)
+        original_open = '''        if (item == "importfromlocalfile") {
+            this.app.undoManager?.pushUndo();
+            if (CirSim.isElectron())
+                CommandManager.electronOpenFile();
+            else
+                this.app.ui?.loadFileInput?.element.click();
+        }'''
+        original_dropbox = '''        if (item == "importfromdropbox")
+            CirSim.dialogShowing = new (window as any).ImportFromDropboxDialog(this.app);'''
+        if text.count(original_open) != 1 or text.count(original_dropbox) != 1:
+            raise RuntimeError('CircuitJS open or Dropbox integration patch did not match')
+        text = text.replace(original_open, '''        if (item == "importfromlocalfile") {
+            window.parent.postMessage({codiCircuitOpen: true}, window.location.origin);
+        }''').replace(original_dropbox, '        // Dropbox is not part of the desktop account workflow.')
+        command.write_text(text)
+        menus = root / 'ts/Menus.ts'
+        text = menus.read_text()
+        open_label = 'shortcutHtml("folder", "Open File...", Locale.LS(ck + "O")), "file", "importfromlocalfile"'
+        dropbox = '''        fileMenu.addMenuItem(this.importFromDropboxItem,
+            iconHtml("dropbox", "Import From Dropbox..."), "file", "importfromdropbox");
+'''
+        if text.count(open_label) != 1 or text.count(dropbox) != 1:
+            raise RuntimeError('CircuitJS File menu patch did not match')
+        menus.write_text(text.replace(open_label, 'shortcutHtml("folder", "Open from My files...", Locale.LS(ck + "O")), "file", "importfromlocalfile"').replace(dropbox, ''))
+        palette = root / 'ts/CommandPaletteRegistry.ts'
+        text = palette.read_text()
+        dropbox_command = '        CommandPaletteRegistry.add("file:importfromdropbox", "Import From Dropbox...", "File", "import dropbox", "file", "importfromdropbox");\n'
+        if text.count(dropbox_command) != 1:
+            raise RuntimeError('CircuitJS Dropbox palette patch did not match')
+        palette.write_text(text.replace(dropbox_command, ''))
+        simulator = root / 'ts/CirSim.ts'
+        text = simulator.read_text()
+        dropbox_import = "        await import('./ImportFromDropboxDialog');\n"
+        dropbox_link = '''                (window as any).ImportFromDropboxDialog?.setSim(this);
+                (window as any).ImportFromDropboxDialog?.doImportDropboxLink(this.startCircuitLink, false);
+'''
+        if text.count(dropbox_import) != 1 or text.count(dropbox_link) != 1:
+            raise RuntimeError('CircuitJS Dropbox startup patch did not match')
+        simulator.write_text(text.replace(dropbox_import, '').replace(dropbox_link, ''))
         interface = root / 'ts/JSInterface.ts'
         text = interface.read_text()
         marker = '            exportCircuit:  () => that.dumpCircuit(),'
@@ -70,6 +109,9 @@ def main():
             add('upstream-circuitjs-source.tar.gz',raw)
             add('integration/circuitjs.html',html.read_bytes())
             add('integration/CommandManager.ts',command.read_bytes())
+            add('integration/Menus.ts',menus.read_bytes())
+            add('integration/CommandPaletteRegistry.ts',palette.read_bytes())
+            add('integration/CirSim.ts',simulator.read_bytes())
             add('integration/JSInterface.ts',interface.read_bytes())
             add('integration/main.ts',main.read_bytes())
             for file in sorted((root / 'ts/node_modules/lz-string').rglob('*')):
