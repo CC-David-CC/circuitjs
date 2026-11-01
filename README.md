@@ -90,6 +90,10 @@ endpoint on port 19255. The test creates disposable account state and defaults t
 
 A separate notice stays visible when My files detects that the saved circuit changed, has a conflict, or is unavailable. The current simulation remains open: save a copy or reopen the file after resolving any conflict in Files. Detection depends on My files synchronizing; it is not an instant server notification. A save uses the destination selected when it started and retains later circuit changes as unsaved.
 
+The window asks before closing while a circuit save or image export is in
+progress, including when the circuit itself is unchanged. A write already sent
+to storage may still complete after the window closes.
+
 The local desktop-layout candidate updates the My files reference on open and
 save and clears it when the user chooses a new example. Previously, an old
 launch reference could cause a circuit opened from Files to return after the
