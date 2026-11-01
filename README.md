@@ -2,8 +2,7 @@
 
 This experimental, browser-local application embeds CircuitJS as an interactive
 analog simulator. It starts with a working 10 V equal-resistor divider; the
-output is 5 V. Each window owns a separate simulator iframe. The desktop's
-example selector also offers an RC low-pass filter and a half-wave rectifier.
+output is 5 V. Each window owns a separate simulator iframe. The File menu also offers an RC low-pass filter and a half-wave rectifier.
 Loading an example starts a new unsaved circuit; it does not replace the file
 that was open. The wider CircuitJS example library remains available inside
 the simulator.
@@ -84,10 +83,6 @@ endpoint on port 19255. The test creates disposable account state and defaults t
 
 A separate notice stays visible when My files detects that the saved circuit changed, has a conflict, or is unavailable. The current simulation remains open: save a copy or reopen the file after resolving any conflict in Files. Detection depends on My files synchronizing; it is not an instant server notification. A save uses the destination selected when it started and retains later circuit changes as unsaved.
 
-The local candidate uses desktop-styled confirmations for replacing unsaved circuits and existing files. It checks for changes while a confirmation is open and reports file conflicts. Local desktop and emulated-phone tests passed cancellation, concurrent changes, saving and sync; the example and real-account upload/reopen tests passed locally. This candidate is not live. Embedded CircuitJS menus and remaining native dialogs still need review; physical touch is unverified.
+File actions and the three examples are in CircuitJS's own File menu. Save prompts for a path when the circuit has not been saved before; fallback controls remain if the menu cannot be identified. File → Export As Image and Export As SVG save PNG and SVG snapshots to My files with destination and replacement checks. Inspect results before sharing or fabrication. The Dropbox import menu, command-palette entry and startup-import path are removed. Other upstream file, network and dialog features still need review.
 
-The local candidate routes the simulator’s File → Open from My files action through the desktop picker and removes its Dropbox File-menu, command-palette and startup-import paths. Desktop and emulated-phone account tests activate the native File menu, open from My files and verify the Dropbox item is absent; a packaged-source check covers the removed paths. The duplicate host toolbar remains under review, other upstream network features have not been fully audited, and this candidate is not live.
-
-The current local candidate moves the My files actions and three examples into CircuitJS’s own File menu and hides the duplicate host toolbar; fallback controls remain if the menu cannot be identified. Save prompts for a path when the circuit has not been saved before. Local desktop mouse and emulated-phone tap workflows cover open, save, Save As, an example, sync and fallback. The Dropbox import paths are removed in the candidate; other upstream file and network features still need review. It is not live.
-
-The local candidate also routes File → Export As Image and Export As SVG to My files, with destination and replacement confirmation. Desktop, emulated-phone and 4K menu workflows verify PNG and SVG signatures, sync, cancellation and changed-target protection. An initial PNG test exposed a CSP-blocked data URL fetch; the export now decodes locally in chunks. Exports are snapshots; inspect the result before sharing or fabrication. Other upstream export and network actions still need review.
+Local desktop mouse, emulated-phone tap and 4K workflows cover open, save, Save As, example selection, PNG/SVG exports, sync, cancellation and changed-target protection. An initial PNG test exposed a CSP-blocked data URL fetch; the export now decodes locally in chunks. Physical phone touch, complex circuits and all upstream formats remain unverified. Release status is recorded in `SIMPLIFIED_HANDOFF.md`.
