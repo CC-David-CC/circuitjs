@@ -8,8 +8,7 @@ Loading an example starts a new unsaved circuit; it does not replace the file
 that was open. The wider CircuitJS example library remains available inside
 the simulator.
 
-The desktop's
-**Open My files** and **Save to My files** controls read and write `.circuit`
+The simulator's **File → Open from My files**, **Save** and **Save As to My files** actions read and write `.circuit`
 or `.txt` files using the signed-in account's browser-first storage and server
 sync. Upload from your computer in Files, then open the `.circuit` file in Files or from the simulator. Unsaved changes prompt before closing or replacing the circuit; saving checks for conflicts and asks before replacing another file. CircuitJS's
 own Save As / Ctrl+S command routes to the same My files save action. Closing a
@@ -88,3 +87,7 @@ A separate notice stays visible when My files detects that the saved circuit cha
 The local candidate uses desktop-styled confirmations for replacing unsaved circuits and existing files. It checks for changes while a confirmation is open and reports file conflicts. Local desktop and emulated-phone tests passed cancellation, concurrent changes, saving and sync; the example and real-account upload/reopen tests passed locally. This candidate is not live. Embedded CircuitJS menus and remaining native dialogs still need review; physical touch is unverified.
 
 The local candidate routes the simulator’s File → Open from My files action through the desktop picker and removes its Dropbox File-menu, command-palette and startup-import paths. Desktop and emulated-phone account tests activate the native File menu, open from My files and verify the Dropbox item is absent; a packaged-source check covers the removed paths. The duplicate host toolbar remains under review, other upstream network features have not been fully audited, and this candidate is not live.
+
+The current local candidate moves the My files actions and three examples into CircuitJS’s own File menu and hides the duplicate host toolbar; fallback controls remain if the menu cannot be identified. Save prompts for a path when the circuit has not been saved before. Local desktop mouse and emulated-phone tap workflows cover open, save, Save As, an example, sync and fallback. The Dropbox import paths are removed in the candidate; other upstream file and network features still need review. It is not live.
+
+The local candidate also routes File → Export As Image and Export As SVG to My files, with destination and replacement confirmation. Desktop, emulated-phone and 4K menu workflows verify PNG and SVG signatures, sync, cancellation and changed-target protection. An initial PNG test exposed a CSP-blocked data URL fetch; the export now decodes locally in chunks. Exports are snapshots; inspect the result before sharing or fabrication. Other upstream export and network actions still need review.

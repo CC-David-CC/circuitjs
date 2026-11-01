@@ -50,7 +50,32 @@ def main():
             raise RuntimeError('CircuitJS open or Dropbox integration patch did not match')
         text = text.replace(original_open, '''        if (item == "importfromlocalfile") {
             window.parent.postMessage({codiCircuitOpen: true}, window.location.origin);
-        }''').replace(original_dropbox, '        // Dropbox is not part of the desktop account workflow.')
+        }
+        if (item == "codi-save-as")
+            window.parent.postMessage({codiCircuitSaveAs: true}, window.location.origin);
+        if (item.startsWith("codi-example-"))
+            window.parent.postMessage({codiCircuitExample: item.substring(13)}, window.location.origin);''').replace(original_dropbox, '        // Dropbox is not part of the desktop account workflow.')
+        png_export = '''        if (item == "exportasimage")
+            this.app.imageExporter?.doExportAsImage();'''
+        svg_export = '''        if (item == "exportassvg")
+            this.app.imageExporter?.doExportAsSVG();'''
+        if text.count(png_export) != 1 or text.count(svg_export) != 1:
+            raise RuntimeError('CircuitJS image export patch did not match')
+        text = text.replace(png_export, '''        if (item == "exportasimage") {
+            try {
+                const data = this.app.imageExporter?.getCircuitAsCanvas(1).toDataURL("image/png");
+                window.parent.postMessage({codiCircuitExport: {format: "png", data}}, window.location.origin);
+            } catch (_) {
+                window.parent.postMessage({codiCircuitExportError: true}, window.location.origin);
+            }
+        }''').replace(svg_export, '''        if (item == "exportassvg") {
+            try {
+                const data = this.app.imageExporter?.getCircuitAsSVG();
+                window.parent.postMessage({codiCircuitExport: {format: "svg", data}}, window.location.origin);
+            } catch (_) {
+                window.parent.postMessage({codiCircuitExportError: true}, window.location.origin);
+            }
+        }''')
         command.write_text(text)
         menus = root / 'ts/Menus.ts'
         text = menus.read_text()
@@ -60,7 +85,19 @@ def main():
 '''
         if text.count(open_label) != 1 or text.count(dropbox) != 1:
             raise RuntimeError('CircuitJS File menu patch did not match')
-        menus.write_text(text.replace(open_label, 'shortcutHtml("folder", "Open from My files...", Locale.LS(ck + "O")), "file", "importfromlocalfile"').replace(dropbox, ''))
+        text = text.replace(open_label, 'shortcutHtml("folder", "Open from My files...", Locale.LS(ck + "O")), "file", "importfromlocalfile"').replace(dropbox, '')
+        save_label = 'shortcutHtml("floppy", "Save As...", Locale.LS(ck + "S")), "file", "exportaslocalfile"'
+        if text.count(save_label) != 1:
+            raise RuntimeError('CircuitJS save menu patch did not match')
+        text = text.replace(save_label, 'shortcutHtml("floppy", "Save", Locale.LS(ck + "S")), "file", "exportaslocalfile"')
+        marker = '        fileMenu.addMenuItem(this.exportAsUrlItem,'
+        if text.count(marker) != 1:
+            raise RuntimeError('CircuitJS menu insertion point did not match')
+        menus.write_text(text.replace(marker, '''        fileMenu.addCommand(iconHtml("floppy", "Save As to My files..."), "file", "codi-save-as");
+        fileMenu.addCommand(iconHtml("doc-new", "Example: Voltage divider"), "file", "codi-example-divider");
+        fileMenu.addCommand(iconHtml("doc-new", "Example: RC low-pass filter"), "file", "codi-example-filter");
+        fileMenu.addCommand(iconHtml("doc-new", "Example: Half-wave rectifier"), "file", "codi-example-rectifier");
+''' + marker))
         palette = root / 'ts/CommandPaletteRegistry.ts'
         text = palette.read_text()
         dropbox_command = '        CommandPaletteRegistry.add("file:importfromdropbox", "Import From Dropbox...", "File", "import dropbox", "file", "importfromdropbox");\n'
@@ -98,6 +135,15 @@ def main():
         shutil.copy2(root / 'COPYING.txt',dest / 'COPYING.txt')
         shutil.copy2(root / 'ts/node_modules/lz-string/LICENSE',dest / 'LZ-STRING-LICENSE.txt')
         shutil.copy2(HERE / 'notices/SIL-OFL-1.1.txt',dest / 'SIL-OFL-1.1.txt')
+        # Write/check the manifest before archiving integration source, so the
+        # included app.json is the one that describes this generated build.
+        assets = sorted(['node_modules/circuitjs-build/' + p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file()] + ['node_modules/circuitjs-build/corresponding-source.zip'])
+        manifest = {'assets': assets}
+        manifest_path = HERE / 'app.json'
+        if args.update_manifest:
+            manifest_path.write_text(json.dumps(manifest,indent=2) + '\n')
+        elif not manifest_path.exists() or json.loads(manifest_path.read_text()) != manifest:
+            raise RuntimeError('Generated assets differ from app.json; inspect and use --update-manifest')
         # Keep the exact original source, our applied changes and runtime dependency
         # source next to the binary so the release can supply corresponding source.
         with zipfile.ZipFile(dest / 'corresponding-source.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
@@ -120,13 +166,6 @@ def main():
             for name in ['prepare.py','index.mjs','style.css','examples.mjs','README.md','app.json','notices/SIL-OFL-1.1.txt']:
                 path = HERE / name
                 if path.exists(): add('desktop-integration/' + name,path.read_bytes())
-        assets = sorted('node_modules/circuitjs-build/' + p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file())
-        manifest = {'assets': assets}
-        manifest_path = HERE / 'app.json'
-        if args.update_manifest:
-            manifest_path.write_text(json.dumps(manifest,indent=2) + '\n')
-        elif not manifest_path.exists() or json.loads(manifest_path.read_text()) != manifest:
-            raise RuntimeError('Generated assets differ from app.json; inspect and use --update-manifest')
         print(f'Prepared {len(assets)} pinned CircuitJS assets in {dest}')
 
 if __name__ == '__main__':
