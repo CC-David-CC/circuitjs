@@ -68,18 +68,23 @@ export function mount(host) {
   }
   // This is a snapshot of the simulated output probes, not a waveform or a
   // measurement of a physical circuit. Capture synchronously at one time step.
+  function probeSnapshot(){
+    if(uncertain)throw Error('Reopen a saved circuit or load an example first.');
+    if(!sim||!valid())throw Error('The simulator is not ready.');
+    if(!sim.isRunning())throw Error('Start the simulation before capturing readings.');
+    const time=sim.getTime(),probes=sim.getElements().filter(e=>e.getType()==='OutputElm');
+    if(!Number.isFinite(time)||time<=0)throw Error('Wait for the simulation to advance before capturing readings.');
+    if(!probes.length)throw Error('Add an output probe before capturing readings.');
+    if(probes.length>256)throw Error('A snapshot can contain at most 256 output probes.');
+    const values=probes.map(e=>e.getVoltage(0));
+    if(values.some(v=>!Number.isFinite(v)))throw Error('A probe reading is not finite; check the simulation.');
+    return {time,values};
+  }
   async function saveProbeReadings(){
     if(busy||!valid()||!sim)return;
     busy=true;saving=true;
     try{
-      if(uncertain)throw Error('Reopen a saved circuit or load an example first.');
-      if(!sim.isRunning())throw Error('Start the simulation before capturing readings.');
-      const time=sim.getTime(),probes=sim.getElements().filter(e=>e.getType()==='OutputElm');
-      if(!Number.isFinite(time)||time<=0)throw Error('Wait for the simulation to advance before capturing readings.');
-      if(!probes.length)throw Error('Add an output probe before capturing readings.');
-      if(probes.length>256)throw Error('A snapshot can contain at most 256 output probes.');
-      const values=probes.map(e=>e.getVoltage(0));
-      if(values.some(v=>!Number.isFinite(v)))throw Error('A probe reading is not finite; check the simulation.');
+      const {time,values}=probeSnapshot();
       const csv='Output probe (simulator element order),Voltage relative to ground (V),Simulation time (s)\r\n'+values.map((v,i)=>`${i+1},${v},${time}\r\n`).join('');
       const suggested=(state.path||path.value).replace(/\.(?:circuit|txt)$/i,'')+'-readings.csv';
       const chosen=await host.ui.prompt('Save this simulated instant to My files. Output probes are numbered in simulator element order.',{title:'Save probe readings',value:suggested,confirmLabel:'Save',signal:host.signal});
@@ -112,5 +117,11 @@ export function mount(host) {
   const details=document.createElement('details'),summary=make('summary','','Save location'),locations=make('div','circuitjs-toolbar');locations.append(path,textButton('Choose folder',folder));details.append(summary,locations);
   const note=make('p','circuitjs-note','Analog simulation runs on your device. Upload from your computer in Files. Simulation is not a guarantee of physical circuit behavior.');const sources=document.createElement('a');sources.href=new URL('./node_modules/circuitjs-build/corresponding-source.zip',import.meta.url).href;sources.textContent='Source and licenses';note.append(' ',sources);
   const lesson=document.createElement('details'),lessonTitle=make('summary','','Try the voltage divider'),lessonText=make('p','', 'The starting circuit has a 10 V source and two equal 10 kΩ resistors. The output probe between them should read about 5 V in magnitude relative to ground. Change a resistor and compare the simulated output with Vout = Vin × Rbottom / (Rtop + Rbottom). Use File → Example: Voltage divider to start it again, File → Save As to My files to keep your circuit, and File → Save probe readings to save a simulated voltage snapshot.');lesson.className='circuitjs-lesson';lesson.append(lessonTitle,lessonText);
-  body.append(bar,exampleHint,details,frame,fileWarning,status,retry,note,lesson);return {element:body,dispose(){if(disposed)return;disposed=true;watchSerial++;unwatch();delete state.hasChanges;clearInterval(poll);clearTimeout(timeout);detachInput();window.removeEventListener('message',receive);try{sim?.setSimRunning(false);}catch{}sim=null;frame.src='about:blank';frame.remove();}};
+  body.append(bar,exampleHint,details,frame,fileWarning,status,retry,note,lesson);
+  if(host.commands){
+    const check=args=>{if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid command arguments.');if(!valid()||!body.isConnected||!sim)throw Error('The simulator is not ready.');if(busy||uncertain)throw Error('Finish the current operation or reopen the circuit first.');};
+    const inspect=host.commands.register({id:'inspect',description:'Inspect this simulated circuit and its saved-file state.',parameters:{type:'object',additionalProperties:false}},args=>{check(args);return {path:state.path,dirty:changed(),running:!!sim.isRunning(),components:sim.getElements().length,notice:fileWarning.hidden?'':fileWarning.textContent,note:'Simulation does not validate physical hardware.'};});host.onDispose(inspect);
+    const probes=host.commands.register({id:'read-probes',description:'Read the current simulated output-probe voltages relative to ground.',parameters:{type:'object',additionalProperties:false}},args=>{check(args);const {time,values}=probeSnapshot();return {timeSeconds:time,probes:values.map((voltage,index)=>({number:index+1,voltage})),note:'Simulated instant, not a physical measurement.'};});host.onDispose(probes);
+  }
+  return {element:body,dispose(){if(disposed)return;disposed=true;watchSerial++;unwatch();delete state.hasChanges;clearInterval(poll);clearTimeout(timeout);detachInput();window.removeEventListener('message',receive);try{sim?.setSimRunning(false);}catch{}sim=null;frame.src='about:blank';frame.remove();}};
 }

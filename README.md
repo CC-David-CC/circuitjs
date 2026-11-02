@@ -19,6 +19,15 @@ full SPICE or PCB support. It runs on the browser main thread inside its iframe;
 complex circuits can consume CPU. Desktop and phone-sized Chrome viewport
 tests passed, but this is not a physical-phone test. Saving is explicit.
 
+The signed-in desktop's in-page `inspect` command describes the current
+circuit window, and `read-probes` returns a simulated instant for up to 256
+output probes in simulator element order. Readings require a running
+simulation that has advanced and finite voltages. These commands do not edit
+or save the circuit and are not an external agent connection. Local desktop
+and emulated-phone and live emulated-phone account tests checked a 5 V divider,
+an edited circuit, stop behavior, window isolation, save, sync and reopen.
+They do not establish accuracy for other circuits or physical hardware.
+
 If opening a circuit and restoring the previous circuit both fail, the app
 reports that the displayed circuit is uncertain and blocks saves and image
 exports until a saved circuit or example loads successfully. Closing still asks
