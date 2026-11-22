@@ -30,7 +30,7 @@ def main():
             f.extractall(temp, filter='data')
         root = temp / ('circuitjs1-' + REV)
         html = root / 'ts/circuitjs.html'
-        lines = [line for line in html.read_text().splitlines() if 'dropbox.com' not in line and 'manifest' not in line and 'href="/style.css"' not in line]
+        lines = [line for line in html.read_text().splitlines() if 'dropbox.com' not in line and 'manifest' not in line]
         html.write_text('\n'.join(lines) + '\n')
         command = root / 'ts/CommandManager.ts'
         text = command.read_text()
