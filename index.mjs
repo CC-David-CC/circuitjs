@@ -8,6 +8,7 @@ export function mount(host) {
   let recoveryPath=null;const retry=textButton('Retry opening saved circuit',()=>{if(recoveryPath)void open(recoveryPath,{initialLoad:true});});retry.hidden=true;function clearRecovery(){recoveryPath=null;retry.hidden=true;}
   fileWarning.hidden=true;fileWarning.setAttribute('role','status');frame.title='CircuitJS analog circuit simulator';frame.sandbox='allow-scripts allow-same-origin allow-modals';
   const frameURL=new URL('./node_modules/circuitjs-build/circuitjs.html',import.meta.url);frameURL.searchParams.set('cct',divider);frame.src=frameURL.href;
+  let detachFileControls = () => {};
   let disposed=false,sim=null,poll=null,timeout=null,baselineDesign='',baselineFull='',baselineInteraction=0,interaction=0,inputDocument=null,busy=false,saving=false,watchSerial=0,checkSerial=0,unwatch=()=>{},uncertain=false;
   const valid=()=>!disposed&&!host.signal.aborted&&owner===workspaceOwner(),tell=text=>{if(valid())status.textContent=text;};
   // Full exports include live capacitor/inductor state and scope autoscaling.
@@ -34,7 +35,41 @@ export function mount(host) {
   }
   function watch(c,p){unwatch();const serial=++watchSerial;fileWarning.hidden=true;fileWarning.textContent='';const check=async()=>{const version=state.version,checkId=++checkSerial;if(!valid()||!version||state.path!==p)return;let message='';try{const f=await c.files.stat(p);if(f.status==='conflict')message='Circuit conflict: resolve it in Files; the current simulation remains open.';else if(f.version!==version)message='The saved circuit changed. Save a copy or reopen it.';}catch{message='The saved circuit is unavailable. The current simulation remains open.';}if(valid()&&c.valid()&&serial===watchSerial&&checkId===checkSerial&&state.path===p&&state.version===version){fileWarning.textContent=message;fileWarning.hidden=!message;}};unwatch=c.files.subscribe(check);queueMicrotask(check);}
 
-  function loaded(){if(!valid())return;try{const candidate=frame.contentWindow?.CircuitJS1;if(!candidate)return;sim=candidate;clearInterval(poll);clearTimeout(timeout);const menu=frame.contentDocument?.querySelector('.gwt-MenuItem');const integrated=menu?.textContent.includes('Open from My files')&&menu.textContent.includes('Save As to My files');if(integrated){installMeasurementMenu(menu);bar.hidden=true;bar.style.display='none';details.hidden=true;exampleHint.hidden=true;}load(divider);tell(integrated?'Voltage divider example loaded. Save to My files to keep changes.':'Voltage divider example loaded. File menu unavailable; use the controls above.');if(['mirror','temporary'].includes(w.launchContext?.storage)&&w.launchContext.owner===owner)open(w.launchContext.path,{initialLoad:true});}catch(e){tell('Could not initialize simulator: '+e.message);}}
+  function observeFileControls(hasNativeMenu) {
+    detachFileControls();
+    // Match the media query that collapses the native menu in CircuitJS.
+    const compact = frame.contentWindow.matchMedia('(max-width: 600px)');
+    const update = () => {
+      const showNative = hasNativeMenu && !compact.matches;
+      bar.hidden = details.hidden = exampleHint.hidden = showNative;
+    };
+    compact.addEventListener('change', update);
+    detachFileControls = () => compact.removeEventListener('change', update);
+    update();
+  }
+
+  function loaded() {
+    if (!valid()) return;
+    try {
+      const candidate = frame.contentWindow?.CircuitJS1;
+      if (!candidate) return;
+      sim = candidate;
+      clearInterval(poll);
+      clearTimeout(timeout);
+      const menu = frame.contentDocument?.querySelector('.gwt-MenuItem');
+      const integrated = menu?.textContent.includes('Open from My files') &&
+        menu.textContent.includes('Save As to My files');
+      if (integrated) installMeasurementMenu(menu);
+      observeFileControls(integrated);
+      load(divider);
+      tell('Voltage divider example loaded. Save to My files to keep changes.');
+      if (['mirror', 'temporary'].includes(w.launchContext?.storage) && w.launchContext.owner === owner) {
+        open(w.launchContext.path, {initialLoad: true});
+      }
+    } catch (error) {
+      tell('Could not initialize simulator: ' + error.message);
+    }
+  }
   function interacted(){interaction++;}function detachInput(){if(inputDocument){inputDocument.removeEventListener('pointerdown',interacted,true);inputDocument.removeEventListener('keydown',interacted,true);inputDocument=null;}}
   frame.addEventListener('load',()=>{if(!valid())return;detachInput();inputDocument=frame.contentDocument;inputDocument?.addEventListener('pointerdown',interacted,true);inputDocument?.addEventListener('keydown',interacted,true);clearInterval(poll);poll=setInterval(loaded,100);loaded();});timeout=setTimeout(()=>{clearInterval(poll);tell('CircuitJS did not finish loading.');},30000);
   async function open(selected,{initialLoad=false}={}){if(!sim){tell('The simulator is still loading.');return;}if(busy||!valid())return;busy=true;let opened=false,broken=false,storageContext=null,restoreError=null;try{if(!await discard())return;const before=designSnapshot(),atInteraction=interaction;const choice=selected||await host.storage.pickFile({extensions:['.circuit','.txt'],signal:host.signal});if(!choice||!valid())return;const c=await workspaceMirrorContext(),p=c.path(choice);storageContext=c;let f;try{f=await c.files.read(p);}catch(e){if(c.valid()&&e.message==='File not found.')broken=true;throw e;}if(!valid()||!c.valid())return;if(initialLoad&&w.launchContext?.sha256&&f.sha256!==w.launchContext.sha256)throw Error('The selected file changed. Reopen it from Files.');if(f.status==='conflict')throw Error('Resolve this file conflict in Files first.');let text;try{if(f.data.length>1024*1024)throw Error('Circuit file exceeds 1 MiB.');text=new TextDecoder('utf-8',{fatal:true}).decode(f.data);}catch(e){broken=true;throw e;}if(designSnapshot()!==before||interaction!==atInteraction)throw Error('The circuit changed while opening; try again.');try{load(text);}catch(e){if(/^(?:Circuit files must be|Not a recognized CircuitJS circuit\.|Invalid circuit XML\.|Circuit contains an unrecognized or incomplete component\.|No circuit components were loaded\.|Some circuit components were not recognized\.)/.test(e.message))broken=true;throw e;}clearRecovery();state.path=p;state.version=f.version;w.launchContext=Object.freeze({version:1,storage:c.storage||'mirror',path:p,owner,sha256:f.sha256});path.value=p;w.title=p.split('/').pop()+' — Circuit Simulator';watch(c,p);opened=true;tell('Opened '+p+'.');}catch(e){restoreError=e.message;tell('Could not open circuit: '+e.message+(uncertain?'':'. The current circuit remains open.'));}finally{if(initialLoad&&!opened&&valid()&&!state.path&&w.launchContext?.path===selected){if(broken&&storageContext?.valid()){clearRecovery();w.launchContext=null;w.title='Circuit Simulator';}else{recoveryPath=selected;retry.hidden=false;if(restoreError)tell('Could not restore '+selected+': '+restoreError+'. Retry when storage is available, or save the current circuit separately.');}}busy=false;}}
@@ -114,14 +149,14 @@ export function mount(host) {
   const exampleSelect=document.createElement('select');exampleSelect.setAttribute('aria-label','Circuit example');for(const [value,example] of Object.entries(examples)){const option=document.createElement('option');option.value=value;option.textContent=example.name;exampleSelect.append(option);}const exampleHint=make('p','circuitjs-example-hint');function describe(){exampleHint.textContent=examples[exampleSelect.value].description+' Select Load example to start it.';}exampleSelect.addEventListener('change',describe);describe();
   async function loadExample(exampleName,libraryFile=null){if(!sim){tell('The simulator is still loading.');return;}if(busy||!valid())return;busy=true;try{if(!await discard())return;const selected=libraryFile?{name:libraryFile==='blank.txt'?'Blank circuit':'Library example',file:libraryFile,blank:libraryFile==='blank.txt'}:examples[exampleName||exampleSelect.value],before=designSnapshot(),atInteraction=interaction;let text=selected.text;if(selected.file){const response=await fetch(new URL('./node_modules/circuitjs-build/circuitjs/circuits/'+selected.file,import.meta.url));if(!response.ok)throw Error('The example could not be loaded.');text=await response.text();}if(!valid())return;if(designSnapshot()!==before||interaction!==atInteraction)throw Error('The circuit changed while loading; try again.');load(text,!!selected.blank);clearRecovery();state.path=null;state.version=null;w.launchContext=null;path.value='/Circuit-'+crypto.randomUUID()+'.circuit';w.title='Untitled — Circuit Simulator';baselineDesign='';unwatch();unwatch=()=>{};watchSerial++;checkSerial++;fileWarning.hidden=true;fileWarning.textContent='';tell(selected.name+' loaded. Save to My files to keep it.');}catch(e){tell('Could not load example: '+e.message+(uncertain?'':'. The current circuit remains open.'));}finally{busy=false;}}
   bar.append(exampleSelect,textButton('Load example',()=>loadExample()),textButton('Open My files',()=>open()),textButton('Save to My files',()=>save(path.value)));
-  const details=document.createElement('details'),summary=make('summary','','Save location'),locations=make('div','circuitjs-toolbar');locations.append(path,textButton('Choose folder',folder));details.append(summary,locations);
+  const details=document.createElement('details'),summary=make('summary','','Save location'),locations=make('div','circuitjs-toolbar');locations.append(path,textButton('Choose folder',folder),textButton('Save probe readings',saveProbeReadings));details.append(summary,locations);
   const note=make('p','circuitjs-note','Analog simulation runs on your device. Upload from your computer in Files. Simulation is not a guarantee of physical circuit behavior.');const sources=document.createElement('a');sources.href=new URL('./node_modules/circuitjs-build/corresponding-source.zip',import.meta.url).href;sources.textContent='Source and licenses';note.append(' ',sources);
-  const lesson=document.createElement('details'),lessonTitle=make('summary','','Try the voltage divider'),lessonText=make('p','', 'The starting circuit has a 10 V source and two equal 10 kΩ resistors. The output probe between them should read about 5 V in magnitude relative to ground. Change a resistor and compare the simulated output with Vout = Vin × Rbottom / (Rtop + Rbottom). Use File → Example: Voltage divider to start it again, File → Save As to My files to keep your circuit, and File → Save probe readings to save a simulated voltage snapshot.');lesson.className='circuitjs-lesson';lesson.append(lessonTitle,lessonText);
+  const lesson=document.createElement('details'),lessonTitle=make('summary','','Try the voltage divider'),lessonText=make('p','', 'The starting circuit has a 10 V source and two equal 10 kΩ resistors. The output probe between them should read about 5 V in magnitude relative to ground. Change a resistor and compare the simulated output with Vout = Vin × Rbottom / (Rtop + Rbottom). Load the Voltage divider example to start again. Save the circuit to My files, or save the probe readings for a simulated voltage snapshot.');lesson.className='circuitjs-lesson';lesson.append(lessonTitle,lessonText);
   body.append(bar,exampleHint,details,frame,fileWarning,status,retry,note,lesson);
   if(host.commands){
     const check=args=>{if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length)throw Error('Invalid command arguments.');if(!valid()||!body.isConnected||!sim)throw Error('The simulator is not ready.');if(busy||uncertain)throw Error('Finish the current operation or reopen the circuit first.');};
     const inspect=host.commands.register({id:'inspect',description:'Inspect this simulated circuit and its saved-file state.',parameters:{type:'object',additionalProperties:false}},args=>{check(args);return {path:state.path,dirty:changed(),running:!!sim.isRunning(),components:sim.getElements().length,notice:fileWarning.hidden?'':fileWarning.textContent,note:'Simulation does not validate physical hardware.'};});host.onDispose(inspect);
     const probes=host.commands.register({id:'read-probes',description:'Read the current simulated output-probe voltages relative to ground.',parameters:{type:'object',additionalProperties:false}},args=>{check(args);const {time,values}=probeSnapshot();return {timeSeconds:time,probes:values.map((voltage,index)=>({number:index+1,voltage})),note:'Simulated instant, not a physical measurement.'};});host.onDispose(probes);
   }
-  return {element:body,dispose(){if(disposed)return;disposed=true;watchSerial++;unwatch();delete state.hasChanges;clearInterval(poll);clearTimeout(timeout);detachInput();window.removeEventListener('message',receive);try{sim?.setSimRunning(false);}catch{}sim=null;frame.src='about:blank';frame.remove();}};
+  return {element:body,dispose(){if(disposed)return;disposed=true;watchSerial++;unwatch();delete state.hasChanges;clearInterval(poll);clearTimeout(timeout);detachFileControls();detachInput();window.removeEventListener('message',receive);try{sim?.setSimRunning(false);}catch{}sim=null;frame.src='about:blank';frame.remove();}};
 }
