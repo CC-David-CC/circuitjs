@@ -9,15 +9,14 @@ the simulator.
 
 The simulator's **File → Open from My files**, **Save** and **Save As to My files** actions read and write `.circuit`
 or `.txt` files using the signed-in account's browser-first storage and server
-sync. Upload from your computer in Files, then open the `.circuit` file in Files or from the simulator. Unsaved changes prompt before closing or replacing the circuit; saving checks for conflicts and asks before replacing another file. CircuitJS's
+sync. The phone toolbar also has **Save As**. Type a name such as `Voltage divider` to save `Voltage divider.circuit` in My files. Upload from your computer in Files, then open the `.circuit` file in Files or from the simulator. Before closing or replacing a circuit, the app asks what to do with unsaved changes. Saving checks for conflicts and asks before replacing another file. CircuitJS's
 own Save As / Ctrl+S command routes to the same My files save action. Closing a
 window stops its simulation and removes its iframe. A source-and-license link
 is included in the application.
 
 Invalid file loads preserve the current simulation when rejected. Saved `.circuit` files open directly from Files. The simulator can edit graphical circuits; it is not ngspice and does not claim
 full SPICE or PCB support. It runs on the browser main thread inside its iframe;
-complex circuits can consume CPU. Desktop and phone-sized Chrome viewport
-tests passed, but this is not a physical-phone test. Saving is explicit.
+complex circuits can consume CPU. See the [physical-phone test and screenshots](docs/webos-qa/PHONE.md) for the verified workflows. Saving is explicit.
 
 The signed-in desktop's in-page `inspect` command describes the current
 circuit window, and `read-probes` returns a simulated instant for up to 256
@@ -44,15 +43,15 @@ imported circuits and their simulated results before using them.
 
 ## Rebuild
 
-From the SIMPLIFIED root, with Node 24 and Python 3.12 available:
+From the WebOS root, with Node 24 and Python 3.12 available:
 
 ```
-python3 apps/system/circuitjs/prepare.py
+python3 apps/circuitjs/prepare.py
 ```
 
 The preparer downloads the pinned source archive, verifies SHA-256, installs
 its lockfile-pinned build dependencies with `npm ci --ignore-scripts`, and
-builds into ignored `apps/system/circuitjs/node_modules/circuitjs-build/`.
+builds into ignored `apps/circuitjs/node_modules/circuitjs-build/`.
 It verifies the output file list against the checked-in `app.json`; use
 `--update-manifest` only after reviewing an intentional upstream or build
 change. Then use the normal app builder with the `circuitjs` entry. Generated
