@@ -173,5 +173,21 @@ export function mount(host) {
     const inspect=host.commands.register({id:'inspect',description:'Inspect this simulated circuit and its saved-file state.',parameters:{type:'object',additionalProperties:false}},args=>{check(args);return {path:state.path,dirty:changed(),running:!!sim.isRunning(),components:sim.getElements().length,notice:fileWarning.hidden?'':fileWarning.textContent,note:'Simulation does not validate physical hardware.'};});host.onDispose(inspect);
     const probes=host.commands.register({id:'read-probes',description:'Read the current simulated output-probe voltages relative to ground.',parameters:{type:'object',additionalProperties:false}},args=>{check(args);const {time,values}=probeSnapshot();return {timeSeconds:time,probes:values.map((voltage,index)=>({number:index+1,voltage})),note:'Simulated instant, not a physical measurement.'};});host.onDispose(probes);
   }
-  return {element:body,dispose(){if(disposed)return;disposed=true;watchSerial++;unwatch();delete state.hasChanges;clearInterval(poll);clearTimeout(timeout);detachFileControls();detachInput();window.removeEventListener('message',receive);try{sim?.setSimRunning(false);}catch{}sim=null;frame.src='about:blank';frame.remove();}};
+  return {element:body,dispose(){
+    if(disposed)return;
+    disposed=true;
+    watchSerial++;
+    unwatch();
+    delete state.hasChanges;
+    clearInterval(poll);
+    clearTimeout(timeout);
+    detachFileControls();
+    detachInput();
+    window.removeEventListener('message',receive);
+    try{sim?.setSimRunning(false);}catch{}
+    sim=null;
+    // WebOS handles unsaved edits before disposal. Navigating the iframe would
+    // invoke CircuitJS's standalone beforeunload handler after that check.
+    frame.remove();
+  }};
 }
