@@ -6,3 +6,60 @@
 .circuitjs-lesson{flex:none}.circuitjs-lesson summary{cursor:pointer}.circuitjs-lesson p{margin:4px 0;line-height:1.4}
 
 .circuitjs-toolbar[hidden]{display:none}
+
+.circuitjs-app {
+  color: light-dark(#1b1d20, #f3f6f8);
+  background: light-dark(#f4f4f5, #252a30);
+}
+
+.circuitjs-app iframe {
+  background: light-dark(#fff, #181e26);
+  border-color: light-dark(#738292, #8897a4);
+}
+
+.circuitjs-status { overflow-wrap: anywhere; }
+.circuitjs-note a { color: light-dark(#20588b, #9ed1ff); }
+.circuitjs-file-warning {
+  background: light-dark(#fff1d6, #3f3022);
+  color: light-dark(#4d2900, #ffe1ae);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-webos-circuit] { color-scheme: dark; }
+
+  [data-webos-circuit] .gwt-MenuBar-horizontal,
+  [data-webos-circuit] .gwt-MenuBar-horizontal > table,
+  [data-webos-circuit] .menuDropdown,
+  [data-webos-circuit] .elmContextMenu,
+  [data-webos-circuit] .circuitDialog {
+    color: #edf2f8;
+    background: #252a30;
+    border-color: #596878;
+  }
+
+  [data-webos-circuit] td.gwt-MenuItem,
+  [data-webos-circuit] .toptriggerlabel { color: #edf2f8; }
+  [data-webos-circuit] .menuSubhead { color: #bac8d8; }
+  [data-webos-circuit] td.gwt-MenuItem.open,
+  [data-webos-circuit] td.gwt-MenuItem:hover,
+  [data-webos-circuit] .menuItem:not(.menuItemDisabled):hover,
+  [data-webos-circuit] .hasSubmenu.open { background: #34465d; }
+}
+
+@media (max-width: 600px) {
+  [data-webos-circuit] .toptriggerlabel {
+    display: grid;
+    place-items: center;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 30px;
+  }
+
+  [data-webos-circuit] .toptriggerlabel::before { padding: 0; }
+  [data-webos-circuit] .menuItem { min-height: 36px; }
+  [data-webos-circuit] .gwt-MenuBar-horizontal > table {
+    max-height: calc(100dvh - 30px);
+    overflow-y: auto;
+  }
+}
