@@ -53,6 +53,20 @@ def main():
         html.write_text('\n'.join(lines) + '\n')
         about = root / 'ts/circuitjs/about.html'
         about.write_text(workspace_about(about.read_text()))
+        sidebar = root / 'ts/UIManager.ts'
+        text = sidebar.read_text()
+        # The pinned sidebar page is empty. The existing null-frame path
+        # appends component controls directly to the sidebar.
+        empty_frame = """        this.iFrame = document.createElement('iframe');
+        this.iFrame.src = 'iframe.html';
+        this.iFrame.style.width = UIManager.VERTICALPANELWIDTH + 'px';
+        this.iFrame.style.height = '100px';
+        this.iFrame.scrolling = 'no';
+        this.verticalPanel.appendChild(this.iFrame);
+"""
+        if text.count(empty_frame) != 1 or (root / 'ts/iframe.html').read_bytes() != b'':
+            raise RuntimeError('Unexpected CircuitJS sidebar frame')
+        sidebar.write_text(text.replace(empty_frame, ''))
         command = root / 'ts/CommandManager.ts'
         text = command.read_text()
         if text.count(ORIGINAL) != 1:
@@ -198,6 +212,7 @@ def main():
             add('integration/CommandPaletteRegistry.ts',palette.read_bytes())
             add('integration/CirSim.ts',simulator.read_bytes())
             add('integration/JSInterface.ts',interface.read_bytes())
+            add('integration/UIManager.ts',sidebar.read_bytes())
             add('integration/main.ts',main.read_bytes())
             for file in sorted((root / 'ts/node_modules/lz-string').rglob('*')):
                 if file.is_file() and not file.is_symlink():
