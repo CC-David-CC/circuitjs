@@ -14,6 +14,25 @@ REPLACEMENT = '''        if (item == "exportaslocalfile") {
             window.parent.postMessage({codiCircuitSave: true}, window.location.origin);
         }'''
 
+def workspace_about(source):
+    """Keep the authors, notices and complete source available in the simulator."""
+    for url in ('http://www.falstad.com/', 'http://lushprojects.com/'):
+        anchor = f'<br><a href="{url}" target="_blank">{url}</a>'
+        if source.count(anchor) != 1:
+            raise ValueError('Review the CircuitJS author credits')
+        source = source.replace(anchor, '')
+    before = source.splitlines(keepends=True)
+    removed = [line for line in before if line.lstrip().startswith(('<p>GitHub link to report issues', '<p style="font-size:9px">Source code ('))]
+    if len(removed) != 3 or not all('https://github.com/' in line for line in removed):
+        raise ValueError('Review the CircuitJS source and feedback links')
+    download = '<p><a href="../corresponding-source.zip" download>Download corresponding source</a></p>\n'
+    source = ''.join(download if line == removed[0] else line for line in before if line not in removed[1:])
+    license_link = '<a href="http://www.gnu.org/licenses/" target="_blank">http://www.gnu.org/licenses/</a>'
+    if source.count(license_link) != 1:
+        raise ValueError('Review the CircuitJS license reference')
+    return source.replace(license_link, '<a href="../COPYING.txt">GNU General Public License</a>')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--update-manifest', action='store_true', help='Review and regenerate explicit asset list')
@@ -32,6 +51,8 @@ def main():
         html = root / 'ts/circuitjs.html'
         lines = [line for line in html.read_text().splitlines() if 'dropbox.com' not in line and 'manifest' not in line]
         html.write_text('\n'.join(lines) + '\n')
+        about = root / 'ts/circuitjs/about.html'
+        about.write_text(workspace_about(about.read_text()))
         command = root / 'ts/CommandManager.ts'
         text = command.read_text()
         if text.count(ORIGINAL) != 1:
@@ -171,6 +192,7 @@ def main():
                 z.writestr(info, data)
             add('upstream-circuitjs-source.tar.gz',raw)
             add('integration/circuitjs.html',html.read_bytes())
+            add('integration/circuitjs/about.html',about.read_bytes())
             add('integration/CommandManager.ts',command.read_bytes())
             add('integration/Menus.ts',menus.read_bytes())
             add('integration/CommandPaletteRegistry.ts',palette.read_bytes())
